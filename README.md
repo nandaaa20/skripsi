@@ -13,7 +13,7 @@ Fitur utama meliputi:
 
 ## 🧰 Teknologi yang Digunakan
 
-- **Framework** : Laravel  
+- **Framework** : Laravel 13
 - **Frontend**  : Blade + Tailwind CSS (Laravel Breeze)  
 - **Database**  : MySQL  
 - **Auth**      : Laravel Breeze (dimodifikasi menjadi login NIP)  
@@ -119,7 +119,7 @@ php artisan serve
 
 Seeder admin meminta NIP, nama, dan password minimal 12 karakter secara interaktif. NIP yang sudah terdaftar ditolak. Buka alamat yang ditampilkan oleh `artisan serve`, masuk sebagai admin, lalu tambahkan pegawai dari menu Pegawai.
 
-Jika Laragon menjalankan SIMPEG dengan PHP 8.6, pilih PHP 8.3 melalui **Menu → PHP → Version**, lalu restart layanan web. Laravel 12 mendukung PHP 8.2 sampai 8.5. Untuk `php artisan serve`, buka ulang terminal setelah mengganti versi dan pastikan `php -v` menampilkan PHP 8.3.
+Laravel 13 mendukung PHP 8.3 sampai 8.5. Jika Laragon menjalankan SIMPEG dengan PHP 8.6, pilih PHP 8.3 melalui **Menu → PHP → Version**, lalu restart layanan web. Untuk `php artisan serve`, buka ulang terminal setelah mengganti versi dan pastikan `php -v` menampilkan PHP 8.3.
 
 ### Pengujian
 

@@ -211,4 +211,6 @@ return [
 
     'partitioned' => false,
 
+    'serialization' => 'php',
+
 ];
