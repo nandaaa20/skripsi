@@ -44,7 +44,13 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
+        'must_change_password' => 'boolean',
     ];
+
+    public function isReadOnlyEmployee(): bool
+    {
+        return $this->role === 'pegawai' && $this->pegawai?->status_kepegawaian === 'nonaktif';
+    }
 
     public function pegawai()
     {

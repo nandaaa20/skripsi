@@ -22,6 +22,7 @@
 
     <div class="py-6 max-w-7xl mx-auto sm:px-6 lg:px-8">
         {{-- Alert sukses --}}
+        @include('admin.pegawai.temporary-password')
         @if(session('success'))
             <div class="mb-6 bg-green-50 border-l-4 border-green-400 p-4 rounded-r-lg">
                 <div class="flex items-start">
@@ -301,20 +302,19 @@
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                                             </svg>
                                         </a>
-                                        <form action="{{ route('admin.pegawai.destroy', $row) }}"
+                                        @if($row->status_kepegawaian !== 'nonaktif')
+                                        <form action="{{ route('admin.pegawai.deactivate', $row) }}"
                                               method="POST"
                                               class="inline"
-                                              onsubmit="return confirm('Yakin ingin menghapus data pegawai ini beserta akun login?')">
+                                              onsubmit="return confirm('Nonaktifkan pegawai ini? Pegawai masih bisa melihat riwayatnya.')">
                                             @csrf
-                                            @method('DELETE')
+                                            @method('PATCH')
                                             <button type="submit"
-                                                    class="p-2 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                                                    title="Hapus">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                                                </svg>
+                                                    class="p-2 text-sm text-gray-700 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors">
+                                                Nonaktifkan
                                             </button>
                                         </form>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>

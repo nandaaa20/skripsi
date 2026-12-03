@@ -69,7 +69,7 @@ classDiagram
         +show(Pegawai)
         +edit(Pegawai)
         +update(Request, Pegawai)
-        +destroy(Pegawai)
+        +deactivate(Pegawai)
         +resetPassword(Pegawai)
     }
 

@@ -1,9 +1,10 @@
 <x-app-layout>
+    <x-slot:title>Ajukan Cuti</x-slot:title>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="font-semibold text-xl text-gray-800 leading-tight">
                 Ajukan Cuti
-            </h2>
+            </h1>
             <a href="{{ route('pegawai.cuti.index') }}" 
                class="text-sm text-gray-600 hover:text-gray-900 flex items-center gap-1">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -17,7 +18,7 @@
     <div class="py-6 max-w-4xl mx-auto sm:px-6 lg:px-8">
         {{-- Error Messages --}}
         @if ($errors->any())
-            <div class="mb-6 bg-red-50 border-l-4 border-red-400 p-4 rounded-r-lg">
+            <div role="alert" class="mb-6 rounded-lg border border-red-300 bg-red-50 p-4">
                 <div class="flex items-start">
                     <svg class="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -30,7 +31,7 @@
                             @endforeach
                         </ul>
                     </div>
-                    <button type="button" onclick="this.closest('.mb-6').remove()" class="ml-auto text-red-600 hover:text-red-800">
+                    <button type="button" aria-label="Tutup pesan" onclick="this.closest('.mb-6').remove()" class="ml-auto grid size-11 shrink-0 place-items-center rounded-lg text-red-800 hover:bg-red-100">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                         </svg>
@@ -75,28 +76,28 @@
                         </svg>
                     </div>
                     <div>
-                        <h3 class="text-lg font-semibold text-gray-900">Form Pengajuan Cuti</h3>
+                        <h2 class="text-lg font-semibold text-gray-900">Form Pengajuan Cuti</h2>
                         <p class="text-sm text-gray-600">Isi formulir berikut untuk mengajukan cuti</p>
                     </div>
                 </div>
             </div>
 
             {{-- Form Content --}}
-            <form action="{{ route('pegawai.cuti.store') }}" method="POST" class="p-6 space-y-6" id="cutiForm">
+            <form action="{{ route('pegawai.cuti.store') }}" method="POST" class="space-y-6 p-4 sm:p-6" id="cutiForm">
                 @csrf
 
                 {{-- Periode Cuti --}}
                 <div>
-                    <h4 class="text-base font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <h3 class="text-base font-semibold text-gray-900 mb-4 flex items-center gap-2">
                         <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                         </svg>
                         Periode Cuti
-                    </h4>
+                    </h3>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <label for="tanggal_mulai" class="block text-sm font-medium text-gray-700 mb-2">
                                 Tanggal Mulai <span class="text-red-500">*</span>
                             </label>
                             <div class="relative">
@@ -108,18 +109,19 @@
                                 <input type="date" 
                                        name="tanggal_mulai" 
                                        id="tanggal_mulai"
+                                       @error('tanggal_mulai') aria-invalid="true" aria-describedby="tanggal-mulai-error" @enderror
                                        value="{{ old('tanggal_mulai') }}" 
-                                       min="{{ \Carbon\Carbon::now()->format('Y-m-d') }}"
+                                       min="{{ $tanggalHariIni }}" max="9999-12-31"
                                        class="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 @error('tanggal_mulai') border-red-500 @enderror"
                                        required>
                             </div>
                             @error('tanggal_mulai')
-                                <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                                <p id="tanggal-mulai-error" class="mt-1 text-xs text-red-600">{{ $message }}</p>
                             @enderror
                         </div>
 
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <label for="tanggal_selesai" class="block text-sm font-medium text-gray-700 mb-2">
                                 Tanggal Selesai <span class="text-red-500">*</span>
                             </label>
                             <div class="relative">
@@ -131,13 +133,14 @@
                                 <input type="date" 
                                        name="tanggal_selesai" 
                                        id="tanggal_selesai"
+                                       @error('tanggal_selesai') aria-invalid="true" aria-describedby="tanggal-selesai-error" @enderror
                                        value="{{ old('tanggal_selesai') }}" 
-                                       min="{{ \Carbon\Carbon::now()->format('Y-m-d') }}"
+                                       min="{{ $tanggalHariIni }}" max="9999-12-31"
                                        class="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 @error('tanggal_selesai') border-red-500 @enderror"
                                        required>
                             </div>
                             @error('tanggal_selesai')
-                                <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                                <p id="tanggal-selesai-error" class="mt-1 text-xs text-red-600">{{ $message }}</p>
                             @enderror
                         </div>
                     </div>
@@ -150,7 +153,7 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                 </svg>
                                 <div>
-                                    <p class="text-sm font-semibold text-indigo-900" id="durasi-text"></p>
+                                    <p class="text-sm font-semibold text-indigo-900" id="durasi-text" role="status"></p>
                                     <p class="text-xs text-indigo-700 mt-0.5">Weekend (Sabtu & Minggu) tidak dihitung sebagai hari cuti</p>
                                 </div>
                             </div>
@@ -167,7 +170,7 @@
 
                 {{-- Jenis Cuti --}}
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                    <label for="jenis_cuti" class="block text-sm font-medium text-gray-700 mb-2">
                         Jenis Cuti <span class="text-red-500">*</span>
                     </label>
                     <div class="relative">
@@ -176,16 +179,14 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
                             </svg>
                         </div>
-                        <select name="jenis_cuti" 
+                        <select name="jenis_cuti" id="jenis_cuti"
+                                @error('jenis_cuti') aria-invalid="true" aria-describedby="jenis-cuti-error" @enderror
                                 class="w-full pl-10 pr-10 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 appearance-none @error('jenis_cuti') border-red-500 @enderror"
                                 required>
                             <option value="">- Pilih Jenis Cuti -</option>
-                            <option value="Cuti Tahunan" @selected(old('jenis_cuti') == 'Cuti Tahunan')>Cuti Tahunan</option>
-                            <option value="Cuti Sakit" @selected(old('jenis_cuti') == 'Cuti Sakit')>Cuti Sakit</option>
-                            <option value="Cuti Melahirkan" @selected(old('jenis_cuti') == 'Cuti Melahirkan')>Cuti Melahirkan</option>
-                            <option value="Cuti Menikah" @selected(old('jenis_cuti') == 'Cuti Menikah')>Cuti Menikah</option>
-                            <option value="Cuti Besar" @selected(old('jenis_cuti') == 'Cuti Besar')>Cuti Besar</option>
-                            <option value="Cuti Khusus" @selected(old('jenis_cuti') == 'Cuti Khusus')>Cuti Khusus</option>
+                            @foreach($jenisCuti as $jenis)
+                                <option value="{{ $jenis }}" @selected(old('jenis_cuti') === $jenis)>{{ $jenis }}</option>
+                            @endforeach
                         </select>
                         <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
                             <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -194,7 +195,7 @@
                         </div>
                     </div>
                     @error('jenis_cuti')
-                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                        <p id="jenis-cuti-error" class="mt-1 text-xs text-red-600">{{ $message }}</p>
                     @enderror
                     <p class="mt-2 text-xs text-gray-500">
                         Pilih jenis cuti sesuai dengan keperluan
@@ -203,16 +204,17 @@
 
                 {{-- Alasan --}}
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                    <label for="alasan" class="block text-sm font-medium text-gray-700 mb-2">
                         Alasan Pengajuan Cuti <span class="text-red-500">*</span>
                     </label>
-                    <textarea name="alasan" 
+                    <textarea name="alasan" id="alasan"
+                              @error('alasan') aria-invalid="true" aria-describedby="alasan-error" @enderror
                               rows="5"
                               class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 resize-none @error('alasan') border-red-500 @enderror"
                               placeholder="Jelaskan alasan pengajuan cuti secara detail..."
                               required>{{ old('alasan') }}</textarea>
                     @error('alasan')
-                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                        <p id="alasan-error" class="mt-1 text-xs text-red-600">{{ $message }}</p>
                     @enderror
                     <p class="mt-2 text-xs text-gray-500">
                         Contoh: Keperluan keluarga, liburan tahunan, sakit, dll.
@@ -220,7 +222,7 @@
                 </div>
 
                 {{-- Action Buttons --}}
-                <div class="flex items-center justify-end gap-3 pt-6 border-t border-gray-200">
+                <div class="flex flex-wrap items-center justify-end gap-3 pt-6 border-t border-gray-200">
                     <a href="{{ route('pegawai.cuti.index') }}" 
                        class="px-5 py-2.5 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-2">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -260,76 +262,38 @@
         </div>
     </div>
 
-    {{-- JavaScript untuk validasi dan hitung hari kerja --}}
     <script>
-        function hitungHariKerja() {
-            const tanggalMulai = document.getElementById('tanggal_mulai').value;
-            const tanggalSelesai = document.getElementById('tanggal_selesai').value;
-            const infoDiv = document.getElementById('info-hari-kerja');
-            const durasiText = document.getElementById('durasi-text');
-            
-            if (!tanggalMulai || !tanggalSelesai) {
-                infoDiv.classList.add('hidden');
-                return;
-            }
-            
-            const start = new Date(tanggalMulai);
-            const end = new Date(tanggalSelesai);
-            
-            if (end < start) {
-                infoDiv.classList.add('hidden');
-                return;
-            }
-            
-            let jumlahHariKerja = 0;
-            let current = new Date(start);
-            
-            while (current <= end) {
-                const dayOfWeek = current.getDay();
-                // 0 = Minggu, 6 = Sabtu, jadi hitung hanya 1-5 (Senin-Jumat)
-                if (dayOfWeek !== 0 && dayOfWeek !== 6) {
-                    jumlahHariKerja++;
+        const mulai = document.getElementById('tanggal_mulai');
+        const selesai = document.getElementById('tanggal_selesai');
+        const ringkasan = document.getElementById('info-hari-kerja');
+        const durasi = document.getElementById('durasi-text');
+
+        function perbaruiDurasi() {
+            selesai.min = mulai.value || mulai.min;
+            const tanggalMulai = new Date(mulai.value);
+            const tanggalSelesai = new Date(selesai.value);
+            const hariMulai = tanggalMulai.getUTCDay();
+            const hariSelesai = tanggalSelesai.getUTCDay();
+            mulai.setCustomValidity([0, 6].includes(hariMulai) ? 'Tanggal mulai harus pada hari Senin–Jumat.' : '');
+            selesai.setCustomValidity([0, 6].includes(hariSelesai) ? 'Tanggal selesai harus pada hari Senin–Jumat.' : '');
+
+            const jumlahHari = (tanggalSelesai - tanggalMulai) / 86400000 + 1;
+            const valid = mulai.validity.valid && selesai.validity.valid && jumlahHari > 0;
+            ringkasan.classList.toggle('hidden', !valid);
+
+            if (valid) {
+                let jumlahHariKerja = Math.floor(jumlahHari / 7) * 5;
+                for (let hari = 0; hari < jumlahHari % 7; hari++) {
+                    if (![0, 6].includes((hariMulai + hari) % 7)) {
+                        jumlahHariKerja++;
+                    }
                 }
-                current.setDate(current.getDate() + 1);
+                durasi.textContent = `Durasi cuti: ${jumlahHariKerja} hari kerja`;
             }
-            
-            // Tampilkan info
-            infoDiv.classList.remove('hidden');
-            durasiText.textContent = `Durasi Cuti: ${jumlahHariKerja} hari kerja`;
         }
 
-        document.getElementById('tanggal_mulai').addEventListener('change', function() {
-            const tanggalSelesai = document.getElementById('tanggal_selesai');
-            tanggalSelesai.min = this.value;
-            
-            // Reset tanggal selesai jika lebih kecil dari tanggal mulai
-            if (tanggalSelesai.value && tanggalSelesai.value < this.value) {
-                tanggalSelesai.value = '';
-            }
-            
-            hitungHariKerja();
-        });
-        
-        document.getElementById('tanggal_selesai').addEventListener('change', hitungHariKerja);
-
-        // Validasi weekend untuk tanggal mulai dan selesai
-        document.getElementById('cutiForm').addEventListener('submit', function(e) {
-            const tanggalMulai = new Date(document.getElementById('tanggal_mulai').value);
-            const tanggalSelesai = new Date(document.getElementById('tanggal_selesai').value);
-            
-            // Cek apakah tanggal mulai adalah weekend (0 = Minggu, 6 = Sabtu)
-            if (tanggalMulai.getDay() === 0 || tanggalMulai.getDay() === 6) {
-                e.preventDefault();
-                alert('Tanggal mulai cuti harus di hari kerja (Senin-Jumat), tidak boleh di akhir pekan.');
-                return false;
-            }
-            
-            // Cek apakah tanggal selesai adalah weekend
-            if (tanggalSelesai.getDay() === 0 || tanggalSelesai.getDay() === 6) {
-                e.preventDefault();
-                alert('Tanggal selesai cuti harus di hari kerja (Senin-Jumat), tidak boleh di akhir pekan.');
-                return false;
-            }
-        });
+        mulai.addEventListener('input', perbaruiDurasi);
+        selesai.addEventListener('input', perbaruiDurasi);
+        perbaruiDurasi();
     </script>
 </x-app-layout>

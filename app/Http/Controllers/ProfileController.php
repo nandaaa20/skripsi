@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\View\View;
 
@@ -18,7 +17,7 @@ class ProfileController extends Controller
     {
         return view('profile.edit', [
             'user'    => $request->user(),
-            'pegawai' => $request->user()->pegawai ?? null, // kalau mau ditampilkan
+            'pegawai' => $request->user()->pegawai,
         ]);
     }
 
@@ -34,48 +33,12 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
-        // Ambil data tervalidasi
-        $data = $request->validated();
-
-        // Hanya izinkan update email
-        if (array_key_exists('email', $data)) {
-            // Jika email berubah, reset verifikasi
-            if ($data['email'] !== $user->email) {
-                $user->email = $data['email'];
-                $user->email_verified_at = null;
-            }
+        $user->email = $request->validated('email');
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
+            $user->save();
         }
 
-        // Jangan sentuh name, nip, role, dll dari sini
-        $user->save();
-
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
-    }
-
-    /**
-     * Hapus akun user.
-     *
-     * Opsional: untuk sistem kepegawaian biasanya AKUN TIDAK BOLEH dihapus sendiri.
-     * Kalau mau dinonaktifkan, bisa langsung return redirect.
-     */
-    public function destroy(Request $request): RedirectResponse
-    {
-        // Kalau tidak ingin mengizinkan pegawai menghapus akun sendiri:
-        // return Redirect::route('profile.edit')->with('error', 'Penghapusan akun tidak diizinkan.');
-
-        $request->validateWithBag('userDeletion', [
-            'password' => ['required', 'current_password'],
-        ]);
-
-        $user = $request->user();
-
-        Auth::logout();
-
-        $user->delete();
-
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return Redirect::to('/');
     }
 }

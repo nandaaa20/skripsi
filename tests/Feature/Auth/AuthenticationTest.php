@@ -23,11 +23,11 @@ class AuthenticationTest extends TestCase
         $user = User::factory()->create();
 
         $response = $this->post('/login', [
-            'email' => $user->email,
+            'nip' => $user->nip,
             'password' => 'password',
         ]);
 
-        $this->assertAuthenticated();
+        $this->assertAuthenticatedAs($user);
         $response->assertRedirect(RouteServiceProvider::HOME);
     }
 
@@ -35,10 +35,10 @@ class AuthenticationTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->post('/login', [
-            'email' => $user->email,
+        $this->from('/login')->post('/login', [
+            'nip' => $user->nip,
             'password' => 'wrong-password',
-        ]);
+        ])->assertRedirect('/login')->assertSessionHasErrors('nip');
 
         $this->assertGuest();
     }

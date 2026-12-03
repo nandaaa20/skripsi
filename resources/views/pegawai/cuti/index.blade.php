@@ -1,22 +1,22 @@
 <x-app-layout>
+    <x-slot:title>Riwayat Cuti</x-slot:title>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="font-semibold text-xl text-gray-800 leading-tight">
                 Riwayat Cuti Saya
-            </h2>
-            <a href="{{ route('pegawai.cuti.create') }}"
-               class="inline-flex items-center px-4 py-2 bg-emerald-600 text-white text-sm rounded-lg hover:bg-emerald-700 transition-colors">
-                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                </svg>
-                Ajukan Cuti
-            </a>
+            </h1>
+            @if($pegawai && !auth()->user()->isReadOnlyEmployee())
+                <a href="{{ route('pegawai.cuti.create') }}"
+                   class="inline-flex min-h-11 items-center rounded-lg bg-emerald-700 px-4 py-2 text-sm text-white hover:bg-emerald-800">
+                    Ajukan Cuti
+                </a>
+            @endif
         </div>
     </x-slot>
 
     <div class="py-6 max-w-6xl mx-auto sm:px-6 lg:px-8">
         @if(session('success'))
-            <div class="mb-6 bg-green-50 border-l-4 border-green-400 p-4 rounded-r-lg">
+            <div role="status" class="mb-6 rounded-lg border border-green-300 bg-green-50 p-4">
                 <div class="flex items-start">
                     <svg class="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -24,7 +24,7 @@
                     <div class="ml-3">
                         <p class="text-sm font-medium text-green-800">{{ session('success') }}</p>
                     </div>
-                    <button type="button" onclick="this.closest('.mb-6').remove()" class="ml-auto text-green-600 hover:text-green-800">
+                    <button type="button" aria-label="Tutup pesan" onclick="this.closest('.mb-6').remove()" class="ml-auto grid size-11 shrink-0 place-items-center rounded-lg text-green-800 hover:bg-green-100">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                         </svg>
@@ -95,11 +95,11 @@
 
         <div class="bg-white shadow-sm rounded-lg overflow-hidden">
             <div class="px-6 py-4 border-b border-gray-200">
-                <h3 class="text-lg font-semibold text-gray-900">Daftar Riwayat Cuti</h3>
+                <h2 id="daftar-cuti" class="text-lg font-semibold text-gray-900">Daftar Riwayat Cuti</h2>
                 <p class="text-sm text-gray-500 mt-0.5">Total {{ $cuti->count() }} pengajuan cuti</p>
             </div>
 
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="daftar-cuti">
                 <table class="min-w-full divide-y divide-gray-200 text-sm">
                     <thead class="bg-gray-50">
                         <tr>
@@ -205,14 +205,6 @@
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                                         </svg>
                                         <h4 class="text-lg font-medium text-gray-900 mb-1">Belum ada pengajuan cuti</h4>
-                                        <p class="text-sm mb-4">Mulai ajukan cuti untuk merencanakan waktu istirahat Anda.</p>
-                                        <a href="{{ route('pegawai.cuti.create') }}"
-                                           class="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white text-sm font-medium rounded-lg hover:bg-emerald-700 transition-colors">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                                            </svg>
-                                            Ajukan Cuti Sekarang
-                                        </a>
                                     </div>
                                 </td>
                             </tr>

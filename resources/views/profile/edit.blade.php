@@ -12,6 +12,11 @@
 
     <div class="py-8">
         <div class="max-w-5xl mx-auto sm:px-6 lg:px-8 space-y-6">
+            @if($user->must_change_password && !$user->isReadOnlyEmployee())
+                <p role="status" class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                    Ganti password sementara sebelum menggunakan SIMPEG.
+                </p>
+            @endif
 
             {{-- Profile Header Card --}}
             <div class="bg-gradient-to-br from-emerald-600 to-teal-600 rounded-xl shadow-lg overflow-hidden">
@@ -71,7 +76,7 @@
                         <div>
                             <h3 class="text-lg font-semibold text-gray-900">Informasi Profil</h3>
                             <p class="text-sm text-gray-500">
-                                Nama dan NIP dikelola oleh admin kepegawaian. Anda hanya dapat memperbarui alamat email.
+                                Nama dan NIP dikelola oleh admin kepegawaian.
                             </p>
                         </div>
                     </div>
@@ -97,13 +102,16 @@
                     </div>
 
                     {{-- Form update email (partial Breeze, tapi sebaiknya hanya email yang editable) --}}
-                    <div class="mt-4 pt-4 border-t border-dashed border-gray-200">
-                        @include('profile.partials.update-profile-information-form')
-                    </div>
+                    @if(!$user->isReadOnlyEmployee() && !$user->must_change_password)
+                        <div class="mt-4 pt-4 border-t border-dashed border-gray-200">
+                            @include('profile.partials.update-profile-information-form')
+                        </div>
+                    @endif
                 </div>
             </div>
 
             {{-- Ubah Password --}}
+            @unless($user->isReadOnlyEmployee())
             <div class="bg-white rounded-xl shadow-sm border border-gray-100">
                 <div class="p-6 border-b border-gray-100">
                     <div class="flex items-center gap-3">
@@ -125,6 +133,7 @@
                     @include('profile.partials.update-password-form')
                 </div>
             </div>
+            @endunless
 
             {{-- Back Button --}}
             <div class="flex justify-center">

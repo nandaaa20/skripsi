@@ -1,7 +1,9 @@
-<nav x-data="{ laporanOpen: {{ request()->routeIs('admin.laporan.*') ? 'true' : 'false' }} }" class="fixed left-0 top-0 z-40 h-screen w-64 bg-white border-r border-gray-200 flex flex-col shadow">
+<nav id="navigasi-utama" aria-label="Menu utama" x-show="menuOpen" style="display: none"
+     x-data="{ laporanOpen: {{ request()->routeIs('admin.laporan.*') ? 'true' : 'false' }} }"
+     class="flex flex-col border-b border-gray-200 bg-white lg:fixed lg:left-0 lg:top-0 lg:z-40 lg:!flex lg:h-dvh lg:w-64 lg:border-b-0 lg:border-r">
     
     <!-- Logo -->
-    <div class="h-16 px-6 border-b border-gray-200 flex items-center flex-shrink-0">
+    <div class="hidden h-16 flex-shrink-0 items-center border-b border-gray-200 px-6 lg:flex">
         <a href="{{ route('dashboard') }}" class="flex items-center gap-3">
             <div class="w-10 h-10 bg-emerald-600 rounded-lg flex items-center justify-center">
                 <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -18,7 +20,7 @@
             @auth
                 @if(Auth::user()->role === 'admin')
                     {{-- Dashboard Admin --}}
-                    <a href="{{ route('admin.dashboard') }}" 
+                    <a href="{{ route('admin.dashboard') }}" @if(request()->routeIs('admin.dashboard')) aria-current="page" @endif
                        class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium {{ request()->routeIs('admin.dashboard') ? 'bg-emerald-100 text-emerald-700' : 'text-gray-700 hover:bg-gray-100' }}">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
@@ -27,7 +29,7 @@
                     </a>
 
                     {{-- Data Pegawai --}}
-                    <a href="{{ route('admin.pegawai.index') }}" 
+                    <a href="{{ route('admin.pegawai.index') }}" @if(request()->routeIs('admin.pegawai.index')) aria-current="page" @endif
                        class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium {{ request()->routeIs('admin.pegawai.*') ? 'bg-blue-100 text-blue-700' : 'text-gray-700 hover:bg-gray-100' }}">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
@@ -36,7 +38,7 @@
                     </a>
 
                     {{-- Manajemen Cuti --}}
-                    <a href="{{ route('admin.cuti.index') }}" 
+                    <a href="{{ route('admin.cuti.index') }}" @if(request()->routeIs('admin.cuti.index')) aria-current="page" @endif
                        class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium {{ request()->routeIs('admin.cuti.*') ? 'bg-amber-100 text-amber-700' : 'text-gray-700 hover:bg-gray-100' }}">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
@@ -45,7 +47,7 @@
                     </a>
 
                     {{-- Kehadiran --}}
-                    <a href="{{ route('admin.kehadiran.index') }}" 
+                    <a href="{{ route('admin.kehadiran.index') }}" @if(request()->routeIs('admin.kehadiran.index')) aria-current="page" @endif
                        class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium {{ request()->routeIs('admin.kehadiran.*') ? 'bg-indigo-100 text-indigo-700' : 'text-gray-700 hover:bg-gray-100' }}">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
@@ -57,7 +59,8 @@
 
                     {{-- Dropdown Laporan --}}
                     <div>
-                        <button @click="laporanOpen = !laporanOpen" 
+                        <button type="button" @click="laporanOpen = !laporanOpen" aria-controls="submenu-laporan"
+                                aria-expanded="{{ request()->routeIs('admin.laporan.*') ? 'true' : 'false' }}" :aria-expanded="laporanOpen.toString()"
                                 class="w-full flex items-center justify-between gap-3 px-4 py-2.5 rounded-lg text-sm font-medium {{ request()->routeIs('admin.laporan.*') ? 'bg-purple-100 text-purple-700' : 'text-gray-700 hover:bg-gray-100' }}">
                             <div class="flex items-center gap-3">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -65,32 +68,29 @@
                                 </svg>
                                 Laporan
                             </div>
-                            <svg class="w-4 h-4 transition-transform" :class="{ 'rotate-180': laporanOpen }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg aria-hidden="true" class="w-4 h-4" :class="{ 'rotate-180': laporanOpen }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                             </svg>
                         </button>
                         
                         {{-- Submenu Laporan --}}
-                        <div x-show="laporanOpen" 
-                             x-transition:enter="transition ease-out duration-200"
-                             x-transition:enter-start="opacity-0 -translate-y-1"
-                             x-transition:enter-end="opacity-100 translate-y-0"
+                        <div id="submenu-laporan" x-show="laporanOpen" @unless(request()->routeIs('admin.laporan.*')) style="display: none" @endunless
                              class="mt-1 ml-4 space-y-1">
-                            <a href="{{ route('admin.laporan.pegawai') }}" 
+                            <a href="{{ route('admin.laporan.pegawai') }}" @if(request()->routeIs('admin.laporan.pegawai')) aria-current="page" @endif
                                class="flex items-center gap-3 px-4 py-2 rounded-lg text-sm {{ request()->routeIs('admin.laporan.pegawai') ? 'bg-purple-100 text-purple-900 font-medium' : 'text-gray-600 hover:bg-gray-100' }}">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                                 </svg>
                                 Laporan Pegawai
                             </a>
-                            <a href="{{ route('admin.laporan.cuti') }}" 
+                            <a href="{{ route('admin.laporan.cuti') }}" @if(request()->routeIs('admin.laporan.cuti')) aria-current="page" @endif
                                class="flex items-center gap-3 px-4 py-2 rounded-lg text-sm {{ request()->routeIs('admin.laporan.cuti') ? 'bg-purple-100 text-purple-900 font-medium' : 'text-gray-600 hover:bg-gray-100' }}">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                                 </svg>
                                 Laporan Cuti
                             </a>
-                            <a href="{{ route('admin.laporan.kehadiran') }}" 
+                            <a href="{{ route('admin.laporan.kehadiran') }}" @if(request()->routeIs('admin.laporan.kehadiran')) aria-current="page" @endif
                                class="flex items-center gap-3 px-4 py-2 rounded-lg text-sm {{ request()->routeIs('admin.laporan.kehadiran') ? 'bg-purple-100 text-purple-900 font-medium' : 'text-gray-600 hover:bg-gray-100' }}">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
@@ -102,25 +102,33 @@
 
                 @else
                     {{-- Menu Pegawai --}}
-                    <a href="{{ route('pegawai.dashboard') }}" 
+                    <a href="{{ route('pegawai.dashboard') }}" @if(request()->routeIs('pegawai.dashboard')) aria-current="page" @endif
                        class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium {{ request()->routeIs('pegawai.dashboard') ? 'bg-emerald-100 text-emerald-700' : 'text-gray-700 hover:bg-gray-100' }}">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
                         </svg>
                         Dashboard
                     </a>
+                    <a href="{{ route('pegawai.cuti.index') }}"
+                       @if(request()->routeIs('pegawai.cuti.index')) aria-current="page" @endif
+                       class="flex min-h-11 items-center gap-3 rounded-lg px-4 text-sm font-medium {{ request()->routeIs('pegawai.cuti.*') ? 'bg-emerald-100 text-emerald-800' : 'text-gray-700 hover:bg-gray-100' }}">
+                        <svg aria-hidden="true" class="size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3M4 11h16M6 5h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2z"/>
+                        </svg>
+                        Riwayat Cuti
+                    </a>
                 @endif
 
                 <div class="my-3 border-t border-gray-200"></div>
 
                 {{-- Pengaturan --}}
-                <a href="{{ route('profile.edit') }}" 
+                <a href="{{ route('profile.edit') }}" @if(request()->routeIs('profile.edit')) aria-current="page" @endif
                    class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium {{ request()->routeIs('profile.edit') ? 'bg-gray-200 text-gray-900' : 'text-gray-700 hover:bg-gray-100' }}">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                     </svg>
-                    Pengaturan
+                    Profil
                 </a>
             @endauth
         </div>
@@ -138,8 +146,8 @@
             </div>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
-                <button type="submit" class="text-gray-400 hover:text-red-600" title="Logout">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <button type="submit" aria-label="Keluar" title="Keluar" class="grid size-11 place-items-center rounded-lg text-gray-600 hover:bg-red-50 hover:text-red-700">
+                    <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7"/>
                     </svg>
                 </button>
