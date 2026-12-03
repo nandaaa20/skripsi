@@ -6,7 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Pegawai;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class PegawaiController extends Controller
 {
@@ -75,39 +76,39 @@ class PegawaiController extends Controller
             'status_kepegawaian'=> 'nullable|in:aktif,nonaktif,kontrak',
         ]);
 
-        // Password awal default
-        $passwordAwal = 'pegawai123';
+        $passwordAwal = Str::random(24);
 
-        // 1. Buat akun user (login)
-        $user = User::create([
-            'nip'      => $request->nip,
-            'name'     => $request->nama_lengkap, // <-- WAJIB PAKAI INI
-            'email'    => $request->email,
-            'password' => Hash::make($passwordAwal),
-            'role'     => 'pegawai',
-        ]);
+        DB::transaction(function () use ($request, $passwordAwal) {
+            $user = new User([
+                'nip' => $request->nip,
+                'name' => $request->nama_lengkap,
+                'email' => $request->email,
+                'password' => $passwordAwal,
+                'role' => 'pegawai',
+            ]);
+            $user->must_change_password = true;
+            $user->save();
 
-
-        // 2. Buat data pegawai
-        Pegawai::create([
-            'user_id'           => $user->id,
-            'nip'               => $request->nip,
-            'nama_lengkap'      => $request->nama_lengkap,
-            'jabatan'           => $request->jabatan,
-            'departemen'        => $request->departemen,
-            'jenis_kelamin'     => $request->jenis_kelamin,
-            'tanggal_lahir'     => $request->tanggal_lahir,
-            'no_telepon'        => $request->no_telepon,
-            'alamat'            => $request->alamat,
-            'tanggal_masuk'     => $request->tanggal_masuk,
-            'status_kepegawaian'=> $request->status_kepegawaian ?? 'aktif',
-            'kuota_cuti'        => 12,
-            'sisa_cuti'         => 12,
-        ]);
+            $user->pegawai()->create([
+                'nip' => $request->nip,
+                'nama_lengkap' => $request->nama_lengkap,
+                'jabatan' => $request->jabatan,
+                'departemen' => $request->departemen,
+                'jenis_kelamin' => $request->jenis_kelamin,
+                'tanggal_lahir' => $request->tanggal_lahir,
+                'no_telepon' => $request->no_telepon,
+                'alamat' => $request->alamat,
+                'tanggal_masuk' => $request->tanggal_masuk,
+                'status_kepegawaian' => $request->status_kepegawaian ?? 'aktif',
+                'kuota_cuti' => 12,
+                'sisa_cuti' => 12,
+            ]);
+        });
 
         return redirect()
             ->route('admin.pegawai.index')
-            ->with('success', 'Data pegawai dan akun login berhasil dibuat. Password awal: ' . $passwordAwal);
+            ->with('success', 'Data pegawai dan akun login berhasil dibuat.')
+            ->with('temporary_password', $passwordAwal);
     }
 
     /**
@@ -153,50 +154,41 @@ class PegawaiController extends Controller
             'status_kepegawaian'=> 'nullable|in:aktif,nonaktif,kontrak',
         ]);
 
-        // Update data user (akun login)
-        if ($pegawai->user) {
-            $pegawai->user->update([
-                'nip'  => $request->nip,
-                'name'  => $request->nama_lengkap, // <-- WAJIB DICANTUMKAN
-                'email' => $request->email,
+        DB::transaction(function () use ($request, $pegawai) {
+            if ($user = $pegawai->user) {
+                $user->fill(['nip' => $request->nip, 'name' => $request->nama_lengkap, 'email' => $request->email]);
+                if ($user->isDirty('email')) {
+                    $user->email_verified_at = null;
+                }
+                $user->save();
+            }
+
+            $pegawai->update([
+                'nip' => $request->nip,
+                'nama_lengkap' => $request->nama_lengkap,
+                'jabatan' => $request->jabatan,
+                'departemen' => $request->departemen,
+                'jenis_kelamin' => $request->jenis_kelamin,
+                'tanggal_lahir' => $request->tanggal_lahir,
+                'no_telepon' => $request->no_telepon,
+                'alamat' => $request->alamat,
+                'tanggal_masuk' => $request->tanggal_masuk,
+                'status_kepegawaian' => $request->status_kepegawaian ?? $pegawai->status_kepegawaian,
             ]);
-        }
-
-
-        // Update data pegawai
-        $pegawai->update([
-            'nip'               => $request->nip,
-            'nama_lengkap'      => $request->nama_lengkap,
-            'jabatan'           => $request->jabatan,
-            'departemen'        => $request->departemen,
-            'jenis_kelamin'     => $request->jenis_kelamin,
-            'tanggal_lahir'     => $request->tanggal_lahir,
-            'no_telepon'        => $request->no_telepon,
-            'alamat'            => $request->alamat,
-            'tanggal_masuk'     => $request->tanggal_masuk,
-            'status_kepegawaian'=> $request->status_kepegawaian ?? $pegawai->status_kepegawaian,
-        ]);
+        });
 
         return redirect()
             ->route('admin.pegawai.index')
             ->with('success', 'Data pegawai berhasil diperbarui.');
     }
 
-    /**
-     * Hapus pegawai + hapus akun user terkait.
-     */
-    public function destroy(Pegawai $pegawai)
+    public function deactivate(Pegawai $pegawai)
     {
-        // Hapus user → pegawai ikut terhapus (onDelete('cascade'))
-        if ($pegawai->user) {
-            $pegawai->user->delete();
-        } else {
-            $pegawai->delete();
-        }
+        $pegawai->update(['status_kepegawaian' => 'nonaktif']);
 
         return redirect()
             ->route('admin.pegawai.index')
-            ->with('success', 'Data pegawai dan akun login berhasil dihapus.');
+            ->with('success', 'Pegawai dinonaktifkan. Riwayat tetap tersedia.');
     }
 
     /**
@@ -228,12 +220,15 @@ class PegawaiController extends Controller
 
     public function resetPassword(Pegawai $pegawai)
     {
-        if ($pegawai->user) {
-            $pegawai->user->update([
-                'password' => Hash::make('pegawai123'), // password default
-            ]);
+        if ($user = $pegawai->user) {
+            $password = Str::random(24);
+            $user->password = $password;
+            $user->must_change_password = true;
+            $user->setRememberToken(Str::random(60));
+            $user->save();
 
-            return back()->with('success', 'Password berhasil direset ke: pegawai123');
+            return redirect()->route('admin.pegawai.show', $pegawai)
+                ->with('temporary_password', $password);
         }
 
         return back()->with('error', 'Akun user belum terhubung dengan pegawai ini.');

@@ -1,16 +1,17 @@
 <x-app-layout>
+    <x-slot:title>Data Kehadiran</x-slot:title>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-                <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+                <h1 class="font-semibold text-xl text-gray-800 leading-tight">
                     Data Kehadiran Pegawai
-                </h2>
+                </h1>
                 <p class="text-sm text-gray-500 mt-0.5">
                     {{ \Carbon\Carbon::parse($tanggal)->locale('id')->isoFormat('dddd, D MMMM YYYY') }}
                 </p>
             </div>
             <a href="{{ route('admin.kehadiran.create') }}"
-               class="hidden md:inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white font-medium text-sm rounded-lg hover:bg-blue-700 transition-colors">
+               class="inline-flex min-h-11 items-center gap-2 px-4 py-2 bg-blue-700 text-white font-medium text-sm rounded-lg hover:bg-blue-800">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                 </svg>
@@ -22,7 +23,7 @@
     <div class="py-6 max-w-7xl mx-auto sm:px-6 lg:px-8">
         {{-- Alert Success --}}
         @if(session('success'))
-            <div class="mb-6 bg-green-50 border-l-4 border-green-400 p-4 rounded-r-lg">
+            <div role="status" class="mb-6 rounded-lg border border-green-300 bg-green-50 p-4">
                 <div class="flex items-start">
                     <svg class="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -30,7 +31,7 @@
                     <div class="ml-3">
                         <p class="text-sm font-medium text-green-800">{{ session('success') }}</p>
                     </div>
-                    <button type="button" onclick="this.closest('.mb-6').remove()" class="ml-auto text-green-600 hover:text-green-800">
+                    <button type="button" aria-label="Tutup pesan" onclick="this.closest('.mb-6').remove()" class="ml-auto grid size-11 shrink-0 place-items-center rounded-lg text-green-800 hover:bg-green-100">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                         </svg>
@@ -116,7 +117,7 @@
             <div class="p-6 border-b border-gray-200">
                 <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                     <div>
-                        <h3 class="text-lg font-semibold text-gray-900">Daftar Kehadiran</h3>
+                        <h2 id="daftar-kehadiran" class="text-lg font-semibold text-gray-900">Daftar Kehadiran</h2>
                         <p class="text-sm text-gray-500 mt-0.5">
                             Menampilkan {{ $kehadiran->count() }} data kehadiran
                         </p>
@@ -124,14 +125,16 @@
 
                     <form method="GET" action="{{ route('admin.kehadiran.index') }}" 
                           class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                        <div class="flex items-center gap-2">
-                            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                            </svg>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label for="filter-tanggal" class="text-sm font-medium text-gray-700">Tanggal</label>
                             <input type="date" 
-                                   name="tanggal" 
-                                   value="{{ $tanggal }}" 
+                                   name="tanggal" id="filter-tanggal"
+                                   value="{{ old('tanggal', $tanggal) }}"
+                                   @error('tanggal') aria-invalid="true" aria-describedby="filter-tanggal-error" @enderror
                                    class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            @error('tanggal')
+                                <p id="filter-tanggal-error" class="basis-full text-sm text-red-700">{{ $message }}</p>
+                            @enderror
                         </div>
                         <button type="submit"
                                 class="px-4 py-2 bg-gray-700 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition-colors flex items-center justify-center gap-2">
@@ -145,7 +148,7 @@
             </div>
 
             {{-- Table --}}
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="daftar-kehadiran">
                 <table class="min-w-full divide-y divide-gray-200 text-sm">
                     <thead class="bg-gray-50">
                         <tr>
@@ -214,6 +217,25 @@
                                     <span class="text-sm text-gray-700">
                                         {{ $k->keterangan ?? '-' }}
                                     </span>
+                                    @if($k->corrections->isNotEmpty())
+                                        <details class="mt-2 text-sm">
+                                            <summary class="cursor-pointer rounded font-medium text-blue-700 focus-visible:outline focus-visible:outline-2">
+                                                Riwayat koreksi ({{ $k->corrections->count() }})
+                                            </summary>
+                                            <ol class="mt-2 space-y-2">
+                                                @foreach($k->corrections as $correction)
+                                                    <li class="border-l-2 border-gray-200 pl-3">
+                                                        <p class="font-medium">
+                                                            {{ $correction->created_at->timezone(config('app.office_timezone'))->format('d/m/Y H:i') }}
+                                                            · {{ $correction->actor?->name ?? 'Akun dihapus' }}
+                                                        </p>
+                                                        <p>Sebelumnya {{ ucfirst($correction->previous_status) }}{{ $correction->previous_note !== null ? ' · '.$correction->previous_note : '' }}</p>
+                                                        <p>Sesudahnya {{ ucfirst($correction->new_status) }}{{ $correction->new_note !== null ? ' · '.$correction->new_note : '' }}</p>
+                                                    </li>
+                                                @endforeach
+                                            </ol>
+                                        </details>
+                                    @endif
                                 </td>
                             </tr>
                         @empty

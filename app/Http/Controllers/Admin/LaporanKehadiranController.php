@@ -4,110 +4,85 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Kehadiran;
-use Illuminate\Http\Request;
+use App\Models\Pegawai;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Carbon\Carbon;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 
 class LaporanKehadiranController extends Controller
 {
-    /**
-     * Halaman laporan kehadiran (HTML).
-     */
     public function index(Request $request)
     {
-        $bulan = $request->get('bulan', now()->format('m'));   // 01-12
-        $tahun = $request->get('tahun', now()->format('Y'));   // 2025
-        $departemen = $request->get('departemen');             // opsional
-
-        $query = Kehadiran::with('pegawai')
-            ->whereYear('tanggal', $tahun)
-            ->whereMonth('tanggal', $bulan);
-
-        if ($departemen) {
-            $query->whereHas('pegawai', function ($q) use ($departemen) {
-                $q->where('departemen', $departemen);
-            });
-        }
-
-        $kehadiran = $query->orderBy('tanggal')->get();
-
-        // Rekap status
-        $rekap = [
-            'hadir' => (clone $query)->where('status', 'hadir')->count(),
-            'izin'  => (clone $query)->where('status', 'izin')->count(),
-            'sakit' => (clone $query)->where('status', 'sakit')->count(),
-            'alpha' => (clone $query)->where('status', 'alpha')->count(),
-        ];
-
-        // List tahun yang tersedia (ambil dari data kehadiran)
-        $listTahun = Kehadiran::selectRaw('DISTINCT YEAR(tanggal) as tahun')
-            ->orderBy('tahun', 'desc')
-            ->pluck('tahun');
-
-        // List departemen dari relasi pegawai
-        $listDepartemen = Kehadiran::with('pegawai')
-            ->whereHas('pegawai', function ($q) {
-                $q->whereNotNull('departemen');
-            })
-            ->get()
-            ->pluck('pegawai.departemen')
-            ->filter()
+        $filters = $this->filters($request);
+        $query = $this->query($filters);
+        $rekap = $this->totals($query);
+        $kehadiran = $this->ordered($query)->paginate(25)->withQueryString();
+        $listTahun = Kehadiran::query()->selectRaw('DISTINCT YEAR(tanggal) as tahun')
+            ->pluck('tahun')
+            ->push((int) $filters['tahun'])
             ->unique()
-            ->values();
+            ->sortDesc();
+        $listDepartemen = Pegawai::query()
+            ->whereHas('kehadiran')
+            ->whereNotNull('departemen')
+            ->distinct()
+            ->orderBy('departemen')
+            ->pluck('departemen');
 
-        return view('admin.laporan.kehadiran.index', compact(
-            'kehadiran',
-            'bulan',
-            'tahun',
-            'departemen',
-            'listTahun',
-            'listDepartemen',
-            'rekap'
-        ));
+        return view('admin.Laporan.Kehadiran.index', $filters + compact('kehadiran', 'listTahun', 'listDepartemen', 'rekap'));
     }
 
-    /**
-     * Export laporan kehadiran ke PDF.
-     */
     public function exportPdf(Request $request)
     {
-        $bulan = $request->get('bulan', now()->format('m'));
-        $tahun = $request->get('tahun', now()->format('Y'));
-        $departemen = $request->get('departemen');
-
-        $query = Kehadiran::with('pegawai')
-            ->whereYear('tanggal', $tahun)
-            ->whereMonth('tanggal', $bulan);
-
-        if ($departemen) {
-            $query->whereHas('pegawai', function ($q) use ($departemen) {
-                $q->where('departemen', $departemen);
-            });
-        }
-
-        $kehadiran = $query->orderBy('tanggal')->get();
-
-        $rekap = [
-            'hadir' => (clone $query)->where('status', 'hadir')->count(),
-            'izin'  => (clone $query)->where('status', 'izin')->count(),
-            'sakit' => (clone $query)->where('status', 'sakit')->count(),
-            'alpha' => (clone $query)->where('status', 'alpha')->count(),
-        ];
-
-        $printedAt = now();
-
-        $pdf = Pdf::loadView('admin.laporan.kehadiran.pdf', [
-            'kehadiran'   => $kehadiran,
-            'bulan'       => $bulan,
-            'tahun'       => $tahun,
-            'departemen'  => $departemen,
-            'rekap'       => $rekap,
-            'printed_at'  => $printedAt,
+        $filters = $this->filters($request);
+        $query = $this->query($filters);
+        $printedAt = now(config('app.office_timezone'));
+        $pdf = Pdf::loadView('admin.Laporan.Kehadiran.pdf', $filters + [
+            'rekap' => $this->totals($query),
+            'kehadiran' => $this->ordered($query)->get(),
+            'printed_at' => $printedAt,
         ])->setPaper('A4', 'landscape');
 
-        $filename = 'laporan_kehadiran_' . $printedAt->format('Ymd_His') . '.pdf';
+        return $pdf->download('laporan_kehadiran_'.$printedAt->format('Ymd_His').'.pdf');
+    }
 
-        return $pdf->download($filename);
-        // return $pdf->stream($filename); // kalau mau tampil langsung
+    private function filters(Request $request): array
+    {
+        $data = $request->validate([
+            'bulan' => ['nullable', 'regex:/\A(?:0?[1-9]|1[0-2])\z/'],
+            'tahun' => ['nullable', 'integer', 'between:1000,9999'],
+            'departemen' => ['nullable', 'string', 'max:100'],
+        ]);
+        $today = now(config('app.office_timezone'));
+
+        return [
+            'bulan' => sprintf('%02d', $data['bulan'] ?? $today->month),
+            'tahun' => (int) ($data['tahun'] ?? $today->year),
+            'departemen' => $data['departemen'] ?? null,
+        ];
+    }
+
+    private function query(array $filters): Builder
+    {
+        $month = CarbonImmutable::create($filters['tahun'], (int) $filters['bulan'], 1);
+
+        return Kehadiran::with('pegawai')
+            ->whereBetween('tanggal', [$month->toDateString(), $month->endOfMonth()->toDateString()])
+            ->when($filters['departemen'] !== null, fn (Builder $query) => $query
+                ->whereHas('pegawai', fn (Builder $pegawai) => $pegawai->where('departemen', $filters['departemen'])));
+    }
+
+    private function totals(Builder $query): array
+    {
+        return (clone $query)->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status')
+            ->all() + ['hadir' => 0, 'izin' => 0, 'sakit' => 0, 'alpha' => 0];
+    }
+
+    private function ordered(Builder $query): Builder
+    {
+        return $query->orderBy('tanggal')->orderBy('nip');
     }
 }

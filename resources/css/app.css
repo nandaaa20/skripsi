@@ -1,3 +1,18 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+    :where(a[href], button, select, summary, label[for], input[type="checkbox"], input[type="radio"]) {
+        cursor: pointer;
+    }
+
+    :where(button, select, input, textarea):disabled {
+        cursor: not-allowed;
+    }
+
+    :where(a[href], button, select, summary, input, textarea, [tabindex="0"]):focus-visible {
+        outline: 2px solid #047857;
+        outline-offset: 3px;
+    }
+}

@@ -4,131 +4,74 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Cuti;
-use Illuminate\Http\Request;
+use App\Models\Pegawai;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class LaporanCutiController extends Controller
 {
-    /**
-     * Halaman laporan cuti (HTML).
-     */
     public function index(Request $request)
     {
-        $status     = $request->get('status');         // pending / disetujui / ditolak / null
-        $jenis      = $request->get('jenis_cuti');     // opsional
-        $departemen = $request->get('departemen');     // dari relasi pegawai
-        $tanggalDari  = $request->get('tanggal_dari'); // format Y-m-d
-        $tanggalSampai= $request->get('tanggal_sampai');
-
-        $query = Cuti::with('pegawai');
-
-        if ($status) {
-            $query->where('status', $status);
-        }
-
-        if ($jenis) {
-            $query->where('jenis_cuti', $jenis);
-        }
-
-        if ($departemen) {
-            $query->whereHas('pegawai', function ($q) use ($departemen) {
-                $q->where('departemen', $departemen);
-            });
-        }
-
-        if ($tanggalDari) {
-            $query->whereDate('tanggal_mulai', '>=', $tanggalDari);
-        }
-
-        if ($tanggalSampai) {
-            $query->whereDate('tanggal_selesai', '<=', $tanggalSampai);
-        }
-
-        $cuti = $query->orderBy('tanggal_mulai', 'desc')->get();
-
-        // Dropdown jenis cuti
-        $listJenis = Cuti::select('jenis_cuti')
-            ->whereNotNull('jenis_cuti')
+        $filters = $this->filters($request);
+        $cuti = $this->query($filters)->paginate(25)->withQueryString();
+        $listJenis = Cuti::query()->whereNotNull('jenis_cuti')->distinct()->orderBy('jenis_cuti')->pluck('jenis_cuti');
+        $listDepartemen = Pegawai::query()
+            ->whereHas('cuti')
+            ->whereNotNull('departemen')
             ->distinct()
-            ->orderBy('jenis_cuti')
-            ->pluck('jenis_cuti');
+            ->orderBy('departemen')
+            ->pluck('departemen');
 
-        // Dropdown departemen dari relasi pegawai
-        $listDepartemen = Cuti::with('pegawai')
-            ->whereHas('pegawai', function ($q) {
-                $q->whereNotNull('departemen');
-            })
-            ->get()
-            ->pluck('pegawai.departemen')
-            ->filter()
-            ->unique()
-            ->values();
-
-        return view('admin.laporan.cuti.index', compact(
-            'cuti',
-            'status',
-            'jenis',
-            'departemen',
-            'tanggalDari',
-            'tanggalSampai',
-            'listJenis',
-            'listDepartemen'
-        ));
+        return view('admin.Laporan.cuti.index', $filters + compact('cuti', 'listJenis', 'listDepartemen'));
     }
 
-    /**
-     * Export laporan cuti ke PDF.
-     */
     public function exportPdf(Request $request)
     {
-        $status     = $request->get('status');
-        $jenis      = $request->get('jenis_cuti');
-        $departemen = $request->get('departemen');
-        $tanggalDari  = $request->get('tanggal_dari');
-        $tanggalSampai= $request->get('tanggal_sampai');
+        $filters = $this->filters($request);
+        $printedAt = now(config('app.office_timezone'));
+        $pdf = Pdf::loadView('admin.Laporan.cuti.pdf', $filters + [
+            'cuti' => $this->query($filters)->get(),
+            'printed_at' => $printedAt,
+        ])->setPaper('A4', 'landscape');
 
-        $query = Cuti::with('pegawai');
+        return $pdf->download('laporan_cuti_'.$printedAt->format('Ymd_His').'.pdf');
+    }
 
-        if ($status) {
-            $query->where('status', $status);
-        }
+    private function filters(Request $request): array
+    {
+        $data = $request->validate([
+            'status' => ['nullable', 'in:pending,disetujui,ditolak'],
+            'jenis_cuti' => ['nullable', 'string', 'max:50'],
+            'departemen' => ['nullable', 'string', 'max:100'],
+            'tanggal_dari' => ['nullable', 'date_format:Y-m-d'],
+            'tanggal_sampai' => [
+                'nullable',
+                'date_format:Y-m-d',
+                Rule::when($request->filled('tanggal_dari'), 'after_or_equal:tanggal_dari'),
+            ],
+        ]);
 
-        if ($jenis) {
-            $query->where('jenis_cuti', $jenis);
-        }
+        return [
+            'status' => $data['status'] ?? null,
+            'jenis' => $data['jenis_cuti'] ?? null,
+            'departemen' => $data['departemen'] ?? null,
+            'tanggalDari' => $data['tanggal_dari'] ?? null,
+            'tanggalSampai' => $data['tanggal_sampai'] ?? null,
+        ];
+    }
 
-        if ($departemen) {
-            $query->whereHas('pegawai', function ($q) use ($departemen) {
-                $q->where('departemen', $departemen);
-            });
-        }
-
-        if ($tanggalDari) {
-            $query->whereDate('tanggal_mulai', '>=', $tanggalDari);
-        }
-
-        if ($tanggalSampai) {
-            $query->whereDate('tanggal_selesai', '<=', $tanggalSampai);
-        }
-
-        $cuti = $query->orderBy('tanggal_mulai', 'desc')->get();
-
-        $printedAt = now();
-
-        $pdf = Pdf::loadView('admin.laporan.cuti.pdf', [
-            'cuti'         => $cuti,
-            'status'       => $status,
-            'jenis'        => $jenis,
-            'departemen'   => $departemen,
-            'tanggalDari'  => $tanggalDari,
-            'tanggalSampai'=> $tanggalSampai,
-            'printed_at'   => $printedAt,
-        ])->setPaper('A4', 'landscape'); // landscape biar tabel panjang enak
-
-        $filename = 'laporan_cuti_' . $printedAt->format('Ymd_His') . '.pdf';
-
-        return $pdf->download($filename);
-        // atau:
-        // return $pdf->stream($filename);
+    private function query(array $filters): Builder
+    {
+        return Cuti::with('pegawai')
+            ->when($filters['status'], fn (Builder $query, string $status) => $query->where('status', $status))
+            ->when($filters['jenis'] !== null, fn (Builder $query) => $query->where('jenis_cuti', $filters['jenis']))
+            ->when($filters['departemen'] !== null, fn (Builder $query) => $query
+                ->whereHas('pegawai', fn (Builder $pegawai) => $pegawai->where('departemen', $filters['departemen'])))
+            ->when($filters['tanggalDari'], fn (Builder $query, string $tanggal) => $query->where('tanggal_mulai', '>=', $tanggal))
+            ->when($filters['tanggalSampai'], fn (Builder $query, string $tanggal) => $query->where('tanggal_selesai', '<=', $tanggal))
+            ->orderByDesc('tanggal_mulai')
+            ->orderByDesc('id');
     }
 }

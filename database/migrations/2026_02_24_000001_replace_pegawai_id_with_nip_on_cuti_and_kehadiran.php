@@ -46,14 +46,7 @@ return new class extends Migration
         });
 
         Schema::table('kehadiran', function (Blueprint $table) {
-            $table->dropForeign(['nip']);
-            $table->dropUnique(['nip', 'tanggal']);
-
-            $table->dropColumn('nip');
-
-            $table->unsignedBigInteger('pegawai_id')->nullable(false)->change();
-            $table->foreign('pegawai_id')->references('id')->on('pegawai')->onDelete('cascade');
-            $table->unique(['pegawai_id', 'tanggal']);
+            $table->foreignId('pegawai_id')->nullable()->after('id');
         });
 
         DB::statement('UPDATE cuti c JOIN pegawai p ON c.nip = p.nip SET c.pegawai_id = p.id');
@@ -67,8 +60,8 @@ return new class extends Migration
         });
 
         Schema::table('kehadiran', function (Blueprint $table) {
-            $table->dropUnique(['nip', 'tanggal']);
             $table->dropForeign(['nip']);
+            $table->dropUnique(['nip', 'tanggal']);
             $table->dropColumn('nip');
             $table->unsignedBigInteger('pegawai_id')->nullable(false)->change();
             $table->foreign('pegawai_id')->references('id')->on('pegawai')->onDelete('cascade');

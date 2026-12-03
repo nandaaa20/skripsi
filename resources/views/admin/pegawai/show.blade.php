@@ -170,9 +170,10 @@
 
                                 {{-- Reset Password --}}
                                 <div class="mt-4 pt-3 border-t border-dashed border-green-200">
+                                    @include('admin.pegawai.temporary-password')
                                     <form method="POST"
                                           action="{{ route('admin.pegawai.reset-password', $pegawai) }}"
-                                          onsubmit="return confirm('Reset password akun ini ke password default?');">
+                                          onsubmit="return confirm('Terbitkan password sementara baru untuk akun ini?');">
                                         @csrf
                                         <button type="submit"
                                                 class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg bg-amber-600 text-white hover:bg-amber-700 transition-colors">
@@ -180,11 +181,11 @@
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                       d="M12 11c0-1.105.895-2 2-2h4V7a5 5 0 00-9.584-1.761M9 11H7a2 2 0 00-2 2v4h6m2-4v6m0 0l-2-2m2 2l2-2"/>
                                             </svg>
-                                            Reset Password ke Default
+                                            Terbitkan Password Sementara
                                         </button>
                                     </form>
                                     <p class="mt-2 text-[11px] text-gray-500">
-                                        Password akan diset menjadi password default yang telah ditentukan.
+                                        Password sebelumnya akan diganti.
                                     </p>
                                 </div>
                             </div>

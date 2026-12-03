@@ -1,23 +1,24 @@
 <x-app-layout>
+    <x-slot:title>Dashboard Pegawai</x-slot:title>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-                <h2 class="font-bold text-2xl text-gray-900 tracking-tight">Dashboard Pegawai</h2>
+                <h1 class="font-bold text-2xl text-gray-900 tracking-tight">Dashboard Pegawai</h1>
                 <p class="text-sm text-gray-500 mt-1">Sistem Informasi Manajemen Pegawai</p>
             </div>
             <div class="text-right">
                 <p class="text-xs text-gray-500 uppercase tracking-wider font-semibold">
-                    {{ now()->locale('id')->isoFormat('dddd') }}
+                    {{ now(config('app.office_timezone'))->locale('id')->isoFormat('dddd') }}
                 </p>
                 <p class="text-sm text-gray-700 font-bold">
-                    {{ now()->locale('id')->isoFormat('D MMMM YYYY') }}
+                    {{ now(config('app.office_timezone'))->locale('id')->isoFormat('D MMMM YYYY') }}
                 </p>
             </div>
         </div>
     </x-slot>
 
     <div class="py-8 max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-8">
-        <div class="bg-gradient-to-r from-slate-50 to-slate-100 rounded-xl border border-gray-200 p-8">
+        <div class="bg-slate-50 rounded-xl border border-gray-200 p-5 sm:p-8">
             <div class="flex items-start justify-between gap-4">
                 <div class="flex-1">
                     <h3 class="text-xl font-bold text-gray-900 mb-2">Selamat Datang, {{ $user->name }}</h3>
@@ -25,9 +26,11 @@
                         Pantau data profil, cuti, dan kehadiran Anda secara lengkap dari satu halaman dashboard.
                     </p>
                     <div class="flex flex-wrap gap-3">
-                        <a href="{{ route('pegawai.cuti.create') }}" class="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 text-white font-semibold text-sm rounded-lg hover:bg-emerald-700 transition-colors shadow-sm">Ajukan Cuti</a>
+                        @if($pegawai && !$user->isReadOnlyEmployee())
+                            <a href="{{ route('pegawai.cuti.create') }}" class="inline-flex min-h-11 items-center gap-2 px-5 py-2.5 bg-emerald-700 text-white font-semibold text-sm rounded-lg hover:bg-emerald-800">Ajukan Cuti</a>
+                        @endif
                         <a href="{{ route('pegawai.cuti.index') }}" class="inline-flex items-center gap-2 px-5 py-2.5 border-2 border-gray-300 text-gray-700 font-semibold text-sm rounded-lg hover:bg-gray-50 transition-colors">Riwayat Cuti</a>
-                        <a href="{{ route('profile.edit') }}" class="inline-flex items-center gap-2 px-5 py-2.5 border-2 border-indigo-300 text-indigo-700 font-semibold text-sm rounded-lg hover:bg-indigo-50 transition-colors">Ubah Profil</a>
+                        <a href="{{ route('profile.edit') }}" class="inline-flex items-center gap-2 px-5 py-2.5 border-2 border-indigo-300 text-indigo-700 font-semibold text-sm rounded-lg hover:bg-indigo-50 transition-colors">Lihat Profil</a>
                     </div>
                 </div>
                 <div class="hidden md:flex items-center gap-3">

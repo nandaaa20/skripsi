@@ -72,6 +72,8 @@ return [
 
     'timezone' => 'UTC',
 
+    'office_timezone' => env('APP_OFFICE_TIMEZONE', 'Asia/Jakarta'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

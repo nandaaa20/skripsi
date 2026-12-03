@@ -7,10 +7,10 @@
             </div>
             <div class="text-right">
                 <p class="text-xs text-gray-500 uppercase tracking-wider font-semibold">
-                    {{ now()->locale('id')->isoFormat('dddd') }}
+                    {{ now(config('app.office_timezone'))->locale('id')->isoFormat('dddd') }}
                 </p>
                 <p class="text-sm text-gray-700 font-bold">
-                    {{ now()->locale('id')->isoFormat('D MMMM YYYY') }}
+                    {{ now(config('app.office_timezone'))->locale('id')->isoFormat('D MMMM YYYY') }}
                 </p>
             </div>
         </div>

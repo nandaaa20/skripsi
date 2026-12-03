@@ -29,35 +29,28 @@ class DashboardController extends Controller
         $riwayatKehadiranTerbaru = collect();
 
         if ($pegawai) {
-            $totalCutiDisetujui = Cuti::where('nip', $pegawai->nip)
-                ->where('status', 'disetujui')
-                ->count();
-
-            $totalCutiPending = Cuti::where('nip', $pegawai->nip)
-                ->where('status', 'pending')
-                ->count();
-
-            $totalCutiDitolak = Cuti::where('nip', $pegawai->nip)
-                ->where('status', 'ditolak')
-                ->count();
+            $cutiByStatus = Cuti::where('nip', $pegawai->nip)
+                ->selectRaw('status, count(*) as total')
+                ->groupBy('status')
+                ->pluck('total', 'status');
+            $totalCutiDisetujui = (int) $cutiByStatus->get('disetujui', 0);
+            $totalCutiPending = (int) $cutiByStatus->get('pending', 0);
+            $totalCutiDitolak = (int) $cutiByStatus->get('ditolak', 0);
 
             $kuotaCuti = (int) ($pegawai->kuota_cuti ?? 0);
             $sisaCuti = (int) ($pegawai->sisa_cuti ?? 0);
 
-            $queryKehadiranBulanIni = Kehadiran::where('nip', $pegawai->nip)
-                ->whereMonth('tanggal', now()->month)
-                ->whereYear('tanggal', now()->year);
-
-            $totalHadirBulanIni = (clone $queryKehadiranBulanIni)
-                ->where('status', 'hadir')
-                ->count();
-
-            $kehadiranBulanIni = [
-                'hadir' => (clone $queryKehadiranBulanIni)->where('status', 'hadir')->count(),
-                'izin' => (clone $queryKehadiranBulanIni)->where('status', 'izin')->count(),
-                'sakit' => (clone $queryKehadiranBulanIni)->where('status', 'sakit')->count(),
-                'alpha' => (clone $queryKehadiranBulanIni)->where('status', 'alpha')->count(),
-            ];
+            $today = now(config('app.office_timezone'));
+            $kehadiranBulanIni = Kehadiran::where('nip', $pegawai->nip)
+                ->whereBetween('tanggal', [
+                    $today->copy()->startOfMonth()->toDateString(),
+                    $today->copy()->endOfMonth()->toDateString(),
+                ])
+                ->selectRaw('status, count(*) as total')
+                ->groupBy('status')
+                ->pluck('total', 'status')
+                ->all() + $kehadiranBulanIni;
+            $totalHadirBulanIni = (int) $kehadiranBulanIni['hadir'];
 
             $riwayatCutiTerbaru = Cuti::where('nip', $pegawai->nip)
                 ->latest()

@@ -12,7 +12,7 @@ use App\Http\Controllers\Admin\LaporanKehadiranController;
 // Redirect ke login
 Route::get('/', fn () => redirect('/login'));
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'auth.session', 'password.changed'])->group(function () {
 
     // Dashboard otomatis sesuai role
     Route::get('/dashboard', function () {
@@ -30,7 +30,9 @@ Route::middleware('auth')->group(function () {
                 ->name('dashboard');
 
             // CRUD Pegawai
-            Route::resource('/pegawai', PegawaiController::class);
+            Route::resource('/pegawai', PegawaiController::class)->except('destroy');
+            Route::patch('/pegawai/{pegawai}/nonaktif', [PegawaiController::class, 'deactivate'])
+                ->name('pegawai.deactivate');
 
             // RESET PASSWORD (perhatikan: TIDAK pakai /admin dan TIDAK pakai admin. lagi)
             Route::post('/pegawai/{pegawai}/reset-password', [PegawaiController::class, 'resetPassword'])
@@ -86,11 +88,13 @@ Route::middleware('auth')->group(function () {
             Route::get('/cuti', [\App\Http\Controllers\Pegawai\CutiController::class, 'index'])
                 ->name('cuti.index');
             Route::get('/cuti/create', [\App\Http\Controllers\Pegawai\CutiController::class, 'create'])
+                ->middleware('employee.write')
                 ->name('cuti.create');
             Route::post('/cuti', [\App\Http\Controllers\Pegawai\CutiController::class, 'store'])
+                ->middleware('employee.write')
                 ->name('cuti.store');
 
-            Route::view('/profile', 'pegawai.profile')->name('profile');
+            Route::redirect('/profile', '/profile')->name('profile');
         });
 
 
@@ -100,8 +104,7 @@ Route::middleware('auth')->group(function () {
         ->name('profile.')
         ->group(function () {
             Route::get('/', 'edit')->name('edit');
-            Route::patch('/', 'update')->name('update');
-            Route::delete('/', 'destroy')->name('destroy');
+            Route::patch('/', 'update')->middleware('employee.write')->name('update');
         });
 });
 

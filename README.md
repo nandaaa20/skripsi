@@ -44,6 +44,8 @@ Fitur utama meliputi:
   - Informasi kontak
   - Informasi akun login
 - Fitur **Reset Password** oleh admin untuk setiap pegawai
+- Admin membuat semua akun pegawai dan memberikan password sementara secara pribadi. Pegawai aktif dan kontrak menggantinya sebelum masuk ke dashboard.
+- Pegawai nonaktif masih bisa masuk untuk membaca dashboard, profil, dan riwayat. Pengajuan cuti dan perubahan profil atau password diblokir di server. Admin dapat mengaktifkan kembali lewat perubahan status.
 
 ### 3. Modul Cuti
 
@@ -99,3 +101,41 @@ Dashboard admin menampilkan ringkasan:
 ```bash
 git clone <url-repo-github-anda>.git
 cd pegawai
+```
+
+### Menjalankan aplikasi
+
+Siapkan PHP 8.3 dengan `pdo_mysql`, Composer, Node.js 22.12 atau lebih baru, dan MySQL 8.4. Buat database kosong lalu salin `.env.example` ke `.env`. Isi pengaturan `DB_*` untuk database tersebut. Atur `APP_OFFICE_TIMEZONE` sesuai kantor. Nilai awalnya `Asia/Jakarta`.
+
+```bash
+composer install
+npm ci
+php artisan key:generate
+php artisan migrate
+npm run build
+php artisan db:seed --class=AdminSeeder
+php artisan serve
+```
+
+Seeder admin meminta NIP, nama, dan password minimal 12 karakter secara interaktif. NIP yang sudah terdaftar ditolak. Buka alamat yang ditampilkan oleh `artisan serve`, masuk sebagai admin, lalu tambahkan pegawai dari menu Pegawai.
+
+Jika Laragon menjalankan SIMPEG dengan PHP 8.6, pilih PHP 8.3 melalui **Menu → PHP → Version**, lalu restart layanan web. Laravel 12 mendukung PHP 8.2 sampai 8.5. Untuk `php artisan serve`, buka ulang terminal setelah mengganti versi dan pastikan `php -v` menampilkan PHP 8.3.
+
+### Pengujian
+
+Buat database MySQL kosong bernama `simpeg_test` dan gunakan akun MySQL yang hanya memiliki hak akses pada database tersebut. Suite memakai `RefreshDatabase` yang membangun ulang tabel. Migrasi proyek memakai sintaks MySQL.
+
+Salin `.env.example` ke `.env.testing`. Isi `DB_HOST`, `DB_PORT`, `DB_USERNAME`, dan `DB_PASSWORD` sesuai akun database uji. Tetapkan `DB_CONNECTION=mysql` dan `DB_DATABASE=simpeg_test`. Biarkan `DATABASE_URL` kosong atau tidak terdefinisi. Jalankan dari direktori proyek dengan dependensi Composer terpasang dan ekstensi PHP `pdo_mysql` aktif.
+
+```bash
+php artisan key:generate --env=testing
+php artisan config:clear
+php artisan test
+```
+
+### Deployment dan pembaruan database yang sudah dipakai
+
+- Sajikan direktori `public/` melalui HTTPS. Gunakan `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, URL aplikasi yang sesuai, akun database terbatas, serta konfigurasi SMTP instansi. Simpan `APP_KEY` yang sudah digunakan.
+- Ambil backup MySQL dan coba pulihkan ke database kosong terpisah sebelum migrasi. Bandingkan jumlah baris tabel users, pegawai, cuti, dan kehadiran. Jalankan migrasi dan uji laporan terhadap salinan pemulihan sebelum memperbarui database kerja.
+- Sebelum membuka kembali akses, ganti kredensial admin yang berasal dari seeder lama melalui `php artisan simpeg:admin NIP_ADMIN --rotate`. Terbitkan password sementara baru dari halaman detail tiap pegawai yang masih memakai kredensial bawaan. Sampaikan password secara pribadi.
+- Pada host, gunakan `composer install --no-dev --prefer-dist --optimize-autoloader`, build aset, jalankan `php artisan config:clear` dan `php artisan migrate --force`, kemudian simpan konfigurasi dengan `php artisan config:cache`. Periksa login, input kehadiran, dan ketiga PDF sebelum mengakhiri pemeliharaan.

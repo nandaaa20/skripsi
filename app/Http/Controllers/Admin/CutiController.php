@@ -7,7 +7,9 @@ use App\Models\Cuti;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 class CutiController extends Controller
 {
@@ -29,66 +31,85 @@ class CutiController extends Controller
 
     public function updateStatus(Request $request, Cuti $cuti)
     {
-        if ($cuti->status !== 'pending') {
-            return redirect()
-                ->route('admin.cuti.show', $cuti)
-                ->with('error', 'Keputusan cuti sudah ditetapkan dan tidak dapat diubah lagi.');
-        }
-
-        $request->validate([
+        $validated = $request->validate([
             'status' => 'required|in:disetujui,ditolak',
-            'catatan_admin' => 'nullable|string',
+            'catatan_admin' => 'nullable|string|max:10000',
         ]);
 
-        if ($request->status === 'disetujui' && $cuti->pegawai && $cuti->pegawai->sisa_cuti < $cuti->jumlah_hari) {
-            return redirect()
-                ->route('admin.cuti.show', $cuti)
-                ->with('error', 'Sisa cuti pegawai tidak mencukupi untuk menyetujui pengajuan ini.');
-        }
+        $error = DB::transaction(function () use ($validated, $cuti) {
+            $pending = Cuti::query()->lockForUpdate()->findOrFail($cuti->id);
 
-        DB::transaction(function () use ($request, $cuti) {
-            $cuti->update([
-                'status' => $request->status,
-                'catatan_admin' => $request->catatan_admin,
+            if ($pending->status !== 'pending') {
+                return 'Keputusan cuti sudah ditetapkan dan tidak dapat diubah lagi.';
+            }
+
+            if ($validated['status'] === 'disetujui') {
+                $pegawai = $pending->pegawai()->lockForUpdate()->firstOrFail();
+
+                if ($pegawai->sisa_cuti < $pending->jumlah_hari) {
+                    return 'Sisa cuti pegawai tidak mencukupi untuk menyetujui pengajuan ini.';
+                }
+
+                $pegawai->decrement('sisa_cuti', $pending->jumlah_hari);
+            }
+
+            $pending->update([
+                'status' => $validated['status'],
+                'catatan_admin' => $validated['catatan_admin'] ?? null,
             ]);
 
-            if ($request->status === 'disetujui') {
-                $pegawai = $cuti->pegawai()->lockForUpdate()->first();
+            return null;
+        }, 3);
 
-                if ($pegawai) {
-                    $pegawai->sisa_cuti -= $cuti->jumlah_hari;
-                    $pegawai->save();
-                }
-            }
-        });
+        if ($error !== null) {
+            return redirect()
+                ->route('admin.cuti.show', $cuti)
+                ->with('error', $error);
+        }
 
         $cuti->refresh();
+        $message = 'Status pengajuan cuti berhasil diperbarui.';
 
-        $emailPegawai = $cuti->pegawai?->user?->email;
-        if ($emailPegawai) {
-            $statusText = ucfirst($cuti->status);
-            $statusColor = $cuti->status === 'disetujui' ? '#059669' : '#DC2626';
+        try {
+            $this->notifyEmployee($cuti);
+        } catch (Throwable $exception) {
+            Log::warning('Pengiriman email keputusan cuti gagal.', [
+                'cuti_id' => $cuti->id,
+                'exception_type' => $exception::class,
+            ]);
 
-            $html = view('emails.cuti.status-pegawai', [
-                'namaPegawai' => $cuti->pegawai->nama_lengkap,
-                'statusText' => $statusText,
-                'statusColor' => $statusColor,
-                'jenisCuti' => $cuti->jenis_cuti,
-                'tanggalMulai' => Carbon::parse($cuti->tanggal_mulai)->translatedFormat('d M Y'),
-                'tanggalSelesai' => Carbon::parse($cuti->tanggal_selesai)->translatedFormat('d M Y'),
-                'jumlahHari' => $cuti->jumlah_hari,
-                'catatanAdmin' => $cuti->catatan_admin,
-            ])->render();
-
-            Mail::send([], [], function ($message) use ($emailPegawai, $statusText, $html) {
-                $message->to($emailPegawai)
-                    ->subject("📌 Status Pengajuan Cuti: {$statusText}")
-                    ->html($html);
-            });
+            $message .= ' Email pemberitahuan gagal dikirim.';
         }
 
         return redirect()
             ->route('admin.cuti.show', $cuti)
-            ->with('success', 'Status pengajuan cuti berhasil diperbarui.');
+            ->with('success', $message);
+    }
+
+    private function notifyEmployee(Cuti $cuti): void
+    {
+        $emailPegawai = $cuti->pegawai?->user?->email;
+
+        if (! $emailPegawai) {
+            return;
+        }
+
+        $statusText = ucfirst($cuti->status);
+        $html = view('emails.cuti.status-pegawai', [
+            'namaPegawai' => $cuti->pegawai->nama_lengkap,
+            'statusText' => $statusText,
+            'statusColor' => $cuti->status === 'disetujui' ? '#059669' : '#DC2626',
+            'jenisCuti' => $cuti->jenis_cuti,
+            'tanggalMulai' => Carbon::parse($cuti->tanggal_mulai)->translatedFormat('d M Y'),
+            'tanggalSelesai' => Carbon::parse($cuti->tanggal_selesai)->translatedFormat('d M Y'),
+            'jumlahHari' => $cuti->jumlah_hari,
+            'catatanAdmin' => $cuti->catatan_admin,
+        ])->render();
+
+        Mail::send([], [], function ($message) use ($emailPegawai, $statusText, $html) {
+            $message->to($emailPegawai)
+                ->subject("📌 Status Pengajuan Cuti: {$statusText}")
+                ->html($html);
+        });
     }
 }

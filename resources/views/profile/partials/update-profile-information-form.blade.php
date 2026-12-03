@@ -58,8 +58,7 @@
                     class="block w-full pl-10"
                     :value="old('email', $user->email)"
                     placeholder="nama@email.com"
-                    required
-                    autocomplete="username"
+                    autocomplete="email"
                 />
             </div>
             <x-input-error class="mt-2" :messages="$errors->get('email')" />
